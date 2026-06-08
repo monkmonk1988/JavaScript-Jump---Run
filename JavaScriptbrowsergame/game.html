@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Jump & Run</title>
+  </head>
+  <body>
+    <canvas id="game" width="800" height="400"></canvas>
+    <script>
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      // spieler
+      const player = {
+        x: 100,
+        y: 100,
+        width: 40,
+        height: 40,
+        velocityY: 0,
+        onGround: false
+      };
+
+      const boden = 360; //y-position des Bodens
+      let gameOver = false;
+      let score = 0;
+      const tasten = {};
+      document.addEventListener("keydown", function (e) {
+        tasten[e.code] = true;
+      });
+      document.addEventListener("keyup", function (e) {
+        tasten[e.code] = false;
+      });
+
+      const plattformen = [
+        { x: 200, y: 280, width: 100, height: 15, besucht: false },
+        { x: 400, y: 220, width: 100, height: 15, besucht: false },
+        { x: 600, y: 260, width: 100, height: 15, besucht: false }
+      ];
+
+      function update() {
+        // Schwerkraft
+        player.velocityY += 0.5;
+        player.y += player.velocityY;
+
+        // Runtergefallen
+        if (player.y > canvas.height) {
+          gameOver = true;
+        }
+
+        // Zeichnen
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "brown";
+        ctx.fillRect(0, 360, 300, 40); // Boden
+        ctx.fillRect(500, 360, 300, 40);
+        ctx.fillStyle = "blue";
+        ctx.fillRect(player.x, player.y, player.width, player.height); // Spieler
+
+        // Boden Kollision
+        if (
+          player.y + player.height >= 360 &&
+          (player.x + player.width < 300 || player.x > 500) // Spieler ist nicht auf dem Boden
+        ) {
+          player.y = 360 - player.height;
+          player.velocityY = 0;
+          player.onGround = true;
+        }
+
+        // Plattform Kollision
+        plattformen.forEach(function (p) {
+          if (
+            player.x + player.width > p.x &&
+            player.x < p.x + p.width &&
+            player.y + player.height > p.y &&
+            player.y + player.height < p.y + p.height + player.velocityY + 1
+          ) {
+            player.y = p.y - player.height;
+            player.velocityY = 0;
+            player.onGround = true;
+            if (!p.besucht) {
+              score++;
+              p.besucht = true;
+            }
+          }
+        });
+        // Plattform zeichnen
+        plattformen.forEach(function (p) {
+          ctx.fillStyle = "green";
+          ctx.fillRect(p.x, p.y, p.width, p.height);
+        });
+
+        // Links/rechts Bewegung
+        if (tasten["ArrowLeft"] && player.x > 0) {
+          player.x -= 5;
+        }
+        if (tasten["ArrowRight"] && player.x < canvas.width - player.width) {
+          player.x += 5;
+        }
+
+        // Spielende
+        if (gameOver) {
+          ctx.fillStyle = "red";
+          ctx.font = "48px Arial";
+          ctx.fillText("Game Over", 280, 200);
+          return; // stoppt die update-Schleife
+        }
+
+        ctx.fillStyle = "black";
+        ctx.font = "24px Arial";
+        ctx.fillText("Score: " + score, 10, 30);
+
+        requestAnimationFrame(update);
+      }
+
+      // springen mit Leertaste
+      document.addEventListener("keydown", function (e) {
+        if (e.code === "Space" && player.onGround) {
+          player.velocityY = -10;
+          player.onGround = false;
+        }
+      });
+
+      update();
+    </script>
+  </body>
+</html>
